@@ -1,0 +1,38 @@
+name: Publish winter letters
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Verify and extract the 300 letters
+        run: |
+          cat site/part??? > release.zip
+          echo "53a79c9a9daa30754c5946ee858ba093e30357e0ef7ccb011bec5f9a6e13717b  release.zip" | sha256sum -c -
+          unzip -q release.zip -d public
+          for n in $(seq -w 1 300); do
+            test -s public/l/$n.html
+            test -s public/img/$n.jpg
+            test -s public/og/$n.jpg
+          done
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: public
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
